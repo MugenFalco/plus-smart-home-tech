@@ -29,7 +29,9 @@ public class EventController extends CollectorControllerGrpc.CollectorController
             responseObserver.onCompleted();
         } catch (Exception e) {
             log.error("Не удалось обработать событие датчика", e);
-            responseObserver.onError(new StatusRuntimeException(Status.fromThrowable(e)));
+            responseObserver.onError(new StatusRuntimeException(Status.INTERNAL
+                    .withDescription(e.getLocalizedMessage())
+                    .withCause(e)));
         }
     }
 
@@ -43,7 +45,9 @@ public class EventController extends CollectorControllerGrpc.CollectorController
             responseObserver.onCompleted();
         } catch (Exception e) {
             log.error("Не удалось обработать событие хаба", e);
-            responseObserver.onError(new StatusRuntimeException(Status.fromThrowable(e)));
+            responseObserver.onError(new StatusRuntimeException(Status.INTERNAL
+                    .withDescription(e.getLocalizedMessage())
+                    .withCause(e)));
         }
     }
 }

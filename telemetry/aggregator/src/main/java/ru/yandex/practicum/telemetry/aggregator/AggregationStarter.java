@@ -2,17 +2,14 @@ package ru.yandex.practicum.telemetry.aggregator;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.avro.specific.SpecificRecordBase;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
-import org.apache.kafka.clients.producer.KafkaProducer;
-import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.errors.WakeupException;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.kafka.telemetry.event.SensorEventAvro;
-import ru.yandex.practicum.kafka.telemetry.event.SensorsSnapshotAvro;
 import ru.yandex.practicum.telemetry.aggregator.config.KafkaProperties;
+import ru.yandex.practicum.telemetry.aggregator.kafka.SnapshotProducer;
 import ru.yandex.practicum.telemetry.aggregator.service.SnapshotAggregator;
 
 import java.util.List;
@@ -23,7 +20,7 @@ import java.util.List;
 public class AggregationStarter {
 
     private final KafkaConsumer<String, SensorEventAvro> consumer;
-    private final KafkaProducer<String, SpecificRecordBase> producer;
+    private final SnapshotProducer snapshotProducer;
     private final SnapshotAggregator snapshotAggregator;
     private final KafkaProperties kafkaProperties;
 
@@ -37,7 +34,7 @@ public class AggregationStarter {
                 ConsumerRecords<String, SensorEventAvro> records = consumer.poll(kafkaProperties.getPollTimeout());
 
                 for (ConsumerRecord<String, SensorEventAvro> record : records) {
-                    snapshotAggregator.updateState(record.value()).ifPresent(this::sendSnapshot);
+                    snapshotAggregator.updateState(record.value()).ifPresent(snapshotProducer::send);
                 }
 
                 if (!records.isEmpty()) {
@@ -50,13 +47,13 @@ public class AggregationStarter {
             log.error("Ошибка во время обработки событий от датчиков", e);
         } finally {
             try {
-                producer.flush();
+                snapshotProducer.flush();
                 consumer.commitSync();
             } finally {
                 log.info("Закрываем консьюмер");
                 consumer.close();
                 log.info("Закрываем продюсер");
-                producer.close();
+                snapshotProducer.close();
             }
         }
     }
@@ -71,20 +68,5 @@ public class AggregationStarter {
                 Thread.currentThread().interrupt();
             }
         }));
-    }
-
-    private void sendSnapshot(SensorsSnapshotAvro snapshot) {
-        String topic = kafkaProperties.getTopics().getSnapshots();
-        ProducerRecord<String, SpecificRecordBase> record = new ProducerRecord<>(
-                topic, null, snapshot.getTimestamp().toEpochMilli(), snapshot.getHubId(), snapshot);
-
-        producer.send(record, (metadata, exception) -> {
-            if (exception != null) {
-                log.error("Не удалось отправить снапшот хаба {} в топик {}", snapshot.getHubId(), topic, exception);
-            } else {
-                log.debug("Снапшот хаба {} отправлен в топик {} [partition={}, offset={}]",
-                        snapshot.getHubId(), topic, metadata.partition(), metadata.offset());
-            }
-        });
     }
 }
