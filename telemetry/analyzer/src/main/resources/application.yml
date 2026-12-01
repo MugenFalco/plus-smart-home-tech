@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: analyzer
+  datasource:
+    url: jdbc:postgresql://localhost:5432/telemetry_analyzer
+    username: dbuser
+    password: "12345"
+  jpa:
+    hibernate:
+      ddl-auto: none
+  sql:
+    init:
+      mode: always
+
+grpc:
+  client:
+    hub-router:
+      address: 'static://localhost:59090'
+      enableKeepAlive: true
+      keepAliveWithoutCalls: true
+      negotiationType: plaintext
+
+analyzer:
+  kafka:
+    topics:
+      hubs: telemetry.hubs.v1
+      snapshots: telemetry.snapshots.v1
+    poll-timeout: 1s
+    hub-consumer:
+      "[bootstrap.servers]": localhost:9092
+      "[group.id]": telemetry.analyzer.hubs
+      "[client.id]": analyzer-hub-consumer
+      "[key.deserializer]": org.apache.kafka.common.serialization.StringDeserializer
+      "[value.deserializer]": ru.yandex.practicum.kafka.deserializer.HubEventDeserializer
+      "[enable.auto.commit]": true
+      "[auto.offset.reset]": earliest
+    snapshot-consumer:
+      "[bootstrap.servers]": localhost:9092
+      "[group.id]": telemetry.analyzer.snapshots
+      "[client.id]": analyzer-snapshot-consumer
+      "[key.deserializer]": org.apache.kafka.common.serialization.StringDeserializer
+      "[value.deserializer]": ru.yandex.practicum.kafka.deserializer.SensorsSnapshotDeserializer
+      "[enable.auto.commit]": false
+      "[auto.offset.reset]": earliest
+
+logging:
+  register-shutdown-hook: false
+  level:
+    ru.yandex.practicum.telemetry.analyzer: DEBUG
