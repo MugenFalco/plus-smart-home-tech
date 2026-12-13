@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.consumer.OffsetAndMetadata;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.WakeupException;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.kafka.telemetry.event.SensorEventAvro;
@@ -12,7 +14,9 @@ import ru.yandex.practicum.telemetry.aggregator.config.KafkaProperties;
 import ru.yandex.practicum.telemetry.aggregator.kafka.SnapshotProducer;
 import ru.yandex.practicum.telemetry.aggregator.service.SnapshotAggregator;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Component
@@ -23,6 +27,9 @@ public class AggregationStarter {
     private final SnapshotProducer snapshotProducer;
     private final SnapshotAggregator snapshotAggregator;
     private final KafkaProperties kafkaProperties;
+
+    private final Map<TopicPartition, OffsetAndMetadata> processedOffsets = new HashMap<>();
+    private int uncommittedCount;
 
     public void start() {
         registerShutdownHook();
@@ -35,26 +42,39 @@ public class AggregationStarter {
 
                 for (ConsumerRecord<String, SensorEventAvro> record : records) {
                     snapshotAggregator.updateState(record.value()).ifPresent(snapshotProducer::send);
-                }
-
-                if (!records.isEmpty()) {
-                    consumer.commitAsync();
+                    manageOffsets(record);
                 }
             }
         } catch (WakeupException ignored) {
             // штатное завершение: консьюмер и продюсер закрываются в блоке finally
         } catch (Exception e) {
-            log.error("Ошибка во время обработки событий от датчиков", e);
+            log.error("Ошибка во время обработки событий от датчиков, обработка остановлена", e);
         } finally {
             try {
                 snapshotProducer.flush();
-                consumer.commitSync();
+                consumer.commitSync(processedOffsets);
             } finally {
                 log.info("Закрываем консьюмер");
                 consumer.close();
                 log.info("Закрываем продюсер");
                 snapshotProducer.close();
             }
+        }
+    }
+
+    private void manageOffsets(ConsumerRecord<String, SensorEventAvro> record) {
+        processedOffsets.put(new TopicPartition(record.topic(), record.partition()),
+                new OffsetAndMetadata(record.offset() + 1));
+        uncommittedCount++;
+
+        if (uncommittedCount >= kafkaProperties.getCommitBatchSize()) {
+            snapshotProducer.flush();
+            consumer.commitAsync(new HashMap<>(processedOffsets), (offsets, exception) -> {
+                if (exception != null) {
+                    log.warn("Не удалось зафиксировать смещения {}", offsets, exception);
+                }
+            });
+            uncommittedCount = 0;
         }
     }
 

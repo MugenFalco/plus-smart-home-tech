@@ -8,6 +8,7 @@ aggregator:
       sensors: telemetry.sensors.v1
       snapshots: telemetry.snapshots.v1
     poll-timeout: 1s
+    commit-batch-size: 100
     consumer:
       "[bootstrap.servers]": localhost:9092
       "[group.id]": telemetry.aggregator.sensors

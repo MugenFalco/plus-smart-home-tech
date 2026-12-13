@@ -5,8 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
-import org.apache.kafka.clients.consumer.OffsetAndMetadata;
-import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.WakeupException;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.kafka.telemetry.event.SensorsSnapshotAvro;
@@ -14,9 +12,7 @@ import ru.yandex.practicum.telemetry.analyzer.client.HubRouterClient;
 import ru.yandex.practicum.telemetry.analyzer.config.KafkaProperties;
 import ru.yandex.practicum.telemetry.analyzer.service.SnapshotAnalyzer;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @Component
@@ -30,7 +26,7 @@ public class SnapshotProcessor {
 
     public void start() {
         ConsumerShutdownHook.register(consumer);
-        Map<TopicPartition, OffsetAndMetadata> processedOffsets = new HashMap<>();
+        OffsetCommitter offsetCommitter = new OffsetCommitter(consumer, kafkaProperties.getCommitBatchSize());
 
         try {
             consumer.subscribe(List.of(kafkaProperties.getTopics().getSnapshots()));
@@ -41,24 +37,16 @@ public class SnapshotProcessor {
 
                 for (ConsumerRecord<String, SensorsSnapshotAvro> record : records) {
                     handleRecord(record);
-
-                    TopicPartition partition = new TopicPartition(record.topic(), record.partition());
-                    OffsetAndMetadata offset = new OffsetAndMetadata(record.offset() + 1);
-                    processedOffsets.put(partition, offset);
-                    consumer.commitAsync(Map.of(partition, offset), (offsets, exception) -> {
-                        if (exception != null) {
-                            log.warn("Не удалось зафиксировать смещения {}", offsets, exception);
-                        }
-                    });
+                    offsetCommitter.markProcessed(record);
                 }
             }
         } catch (WakeupException ignored) {
-            // штатное завершение: консьюмер закрывается в блоке finally
+            // штатное завершение: смещения фиксируются и консьюмер закрывается в блоке finally
         } catch (Exception e) {
-            log.error("Ошибка во время обработки снапшотов", e);
+            log.error("Ошибка во время обработки снапшотов, обработка остановлена", e);
         } finally {
             try {
-                consumer.commitSync(processedOffsets);
+                offsetCommitter.commitProcessed();
             } finally {
                 log.info("Закрываем консьюмер снапшотов");
                 consumer.close();
@@ -67,11 +55,7 @@ public class SnapshotProcessor {
     }
 
     private void handleRecord(ConsumerRecord<String, SensorsSnapshotAvro> record) {
-        try {
-            snapshotAnalyzer.findTriggeredScenarios(record.value())
-                    .forEach(hubRouterClient::executeActions);
-        } catch (Exception e) {
-            log.error("Не удалось обработать снапшот хаба {}", record.value().getHubId(), e);
-        }
+        snapshotAnalyzer.findTriggeredScenarios(record.value())
+                .forEach(hubRouterClient::executeActions);
     }
 }

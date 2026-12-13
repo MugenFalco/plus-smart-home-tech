@@ -14,6 +14,7 @@ public class KafkaProperties {
 
     private Topics topics;
     private Duration pollTimeout;
+    private int commitBatchSize;
     private Map<String, String> hubConsumer;
     private Map<String, String> snapshotConsumer;
 

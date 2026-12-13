@@ -30,36 +30,39 @@ public class HubEventProcessor implements Runnable {
     @Override
     public void run() {
         ConsumerShutdownHook.register(consumer);
+        OffsetCommitter offsetCommitter = new OffsetCommitter(consumer, kafkaProperties.getCommitBatchSize());
 
         try {
             consumer.subscribe(List.of(kafkaProperties.getTopics().getHubs()));
 
             while (true) {
                 ConsumerRecords<String, HubEventAvro> records = consumer.poll(kafkaProperties.getPollTimeout());
+
                 for (ConsumerRecord<String, HubEventAvro> record : records) {
                     handleRecord(record);
+                    offsetCommitter.markProcessed(record);
                 }
             }
         } catch (WakeupException ignored) {
-            // штатное завершение: консьюмер закрывается в блоке finally
+            // смещения фиксируются и консьюмер закрывается в блоке finally
         } catch (Exception e) {
-            log.error("Ошибка во время обработки событий хабов", e);
+            log.error("Ошибка во время обработки событий хабов, обработка остановлена", e);
         } finally {
-            log.info("Закрываем консьюмер событий хабов");
-            consumer.close();
+            try {
+                offsetCommitter.commitProcessed();
+            } finally {
+                log.info("Закрываем консьюмер событий хабов");
+                consumer.close();
+            }
         }
     }
 
     private void handleRecord(ConsumerRecord<String, HubEventAvro> record) {
         HubEventAvro event = record.value();
-        try {
-            hubEventService.handle(event);
-            if (event.getPayload() instanceof ScenarioAddedEventAvro scenarioAdded) {
-                snapshotAnalyzer.findTriggeredByLastSnapshot(event.getHubId(), scenarioAdded.getName())
-                        .ifPresent(hubRouterClient::executeActions);
-            }
-        } catch (Exception e) {
-            log.error("Не удалось обработать событие хаба: {}", event, e);
+        hubEventService.handle(event);
+        if (event.getPayload() instanceof ScenarioAddedEventAvro scenarioAdded) {
+            snapshotAnalyzer.findTriggeredByLastSnapshot(event.getHubId(), scenarioAdded.getName())
+                    .ifPresent(hubRouterClient::executeActions);
         }
     }
 }

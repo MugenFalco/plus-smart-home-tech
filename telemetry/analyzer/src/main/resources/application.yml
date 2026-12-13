@@ -26,13 +26,14 @@ analyzer:
       hubs: telemetry.hubs.v1
       snapshots: telemetry.snapshots.v1
     poll-timeout: 1s
+    commit-batch-size: 100
     hub-consumer:
       "[bootstrap.servers]": localhost:9092
       "[group.id]": telemetry.analyzer.hubs
       "[client.id]": analyzer-hub-consumer
       "[key.deserializer]": org.apache.kafka.common.serialization.StringDeserializer
       "[value.deserializer]": ru.yandex.practicum.kafka.deserializer.HubEventDeserializer
-      "[enable.auto.commit]": true
+      "[enable.auto.commit]": false
       "[auto.offset.reset]": earliest
     snapshot-consumer:
       "[bootstrap.servers]": localhost:9092
