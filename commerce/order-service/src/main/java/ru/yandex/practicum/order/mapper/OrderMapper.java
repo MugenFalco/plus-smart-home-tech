@@ -1,0 +1,61 @@
+package ru.yandex.practicum.order.mapper;
+
+import ru.yandex.practicum.order.dto.CreateOrderRequest;
+import ru.yandex.practicum.order.dto.OrderDto;
+import ru.yandex.practicum.order.dto.OrderItemDto;
+import ru.yandex.practicum.order.dto.OrderItemRequest;
+import ru.yandex.practicum.order.entity.Order;
+import ru.yandex.practicum.order.entity.OrderItem;
+import ru.yandex.practicum.order.entity.OrderStatus;
+
+import java.time.LocalDateTime;
+
+public final class OrderMapper {
+
+    private OrderMapper() {
+    }
+
+    public static Order toOrder(CreateOrderRequest request) {
+        Order order = new Order();
+        order.setCustomerName(request.customerName());
+        order.setCustomerEmail(request.customerEmail());
+        order.setStatus(OrderStatus.CREATED);
+        order.setCreatedAt(LocalDateTime.now());
+        request.items().forEach(itemRequest -> order.addItem(toOrderItem(itemRequest)));
+        return order;
+    }
+
+    public static OrderDto toOrderDto(Order order) {
+        return new OrderDto(
+                order.getId(),
+                order.getCustomerName(),
+                order.getCustomerEmail(),
+                order.getStatus().name(),
+                order.getTotalPrice(),
+                order.getStatusDetails(),
+                order.getCreatedAt(),
+                order.getItems().stream()
+                        .map(OrderMapper::toOrderItemDto)
+                        .toList()
+        );
+    }
+
+    private static OrderItem toOrderItem(OrderItemRequest request) {
+        OrderItem item = new OrderItem();
+        item.setProductId(request.productId());
+        item.setProductName(request.productName());
+        item.setQuantity(request.quantity());
+        item.setPrice(request.price());
+        return item;
+    }
+
+    private static OrderItemDto toOrderItemDto(OrderItem item) {
+        return new OrderItemDto(
+                item.getId(),
+                item.getProductId(),
+                item.getProductName(),
+                item.getQuantity(),
+                item.getPrice()
+        );
+    }
+}
