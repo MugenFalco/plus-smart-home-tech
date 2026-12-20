@@ -6,22 +6,23 @@ import ru.yandex.practicum.order.dto.OrderItemDto;
 import ru.yandex.practicum.order.dto.OrderItemRequest;
 import ru.yandex.practicum.order.entity.Order;
 import ru.yandex.practicum.order.entity.OrderItem;
-import ru.yandex.practicum.order.entity.OrderStatus;
+import ru.yandex.practicum.order.feign.dto.ProductDto;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 public final class OrderMapper {
 
     private OrderMapper() {
     }
 
-    public static Order toOrder(CreateOrderRequest request) {
+    public static Order toOrder(CreateOrderRequest request, Map<Long, ProductDto> products) {
         Order order = new Order();
         order.setCustomerName(request.customerName());
         order.setCustomerEmail(request.customerEmail());
-        order.setStatus(OrderStatus.CREATED);
         order.setCreatedAt(LocalDateTime.now());
-        request.items().forEach(itemRequest -> order.addItem(toOrderItem(itemRequest)));
+        request.items().forEach(itemRequest ->
+                order.addItem(toOrderItem(itemRequest, products.get(itemRequest.productId()))));
         return order;
     }
 
@@ -40,12 +41,12 @@ public final class OrderMapper {
         );
     }
 
-    private static OrderItem toOrderItem(OrderItemRequest request) {
+    private static OrderItem toOrderItem(OrderItemRequest request, ProductDto product) {
         OrderItem item = new OrderItem();
         item.setProductId(request.productId());
-        item.setProductName(request.productName());
+        item.setProductName(product.name());
         item.setQuantity(request.quantity());
-        item.setPrice(request.price());
+        item.setPrice(product.price());
         return item;
     }
 
