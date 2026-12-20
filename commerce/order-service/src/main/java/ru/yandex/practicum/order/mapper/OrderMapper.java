@@ -8,6 +8,7 @@ import ru.yandex.practicum.order.entity.Order;
 import ru.yandex.practicum.order.entity.OrderItem;
 import ru.yandex.practicum.order.feign.dto.ProductDto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -44,9 +45,14 @@ public final class OrderMapper {
     private static OrderItem toOrderItem(OrderItemRequest request, ProductDto product) {
         OrderItem item = new OrderItem();
         item.setProductId(request.productId());
-        item.setProductName(product.name());
         item.setQuantity(request.quantity());
-        item.setPrice(product.price());
+        if (product == null) {
+            item.setProductName("Товар #" + request.productId() + " (ожидает проверки)");
+            item.setPrice(BigDecimal.ZERO);
+        } else {
+            item.setProductName(product.name());
+            item.setPrice(product.price());
+        }
         return item;
     }
 

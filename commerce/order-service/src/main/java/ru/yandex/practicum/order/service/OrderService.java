@@ -32,6 +32,15 @@ public class OrderService {
         return OrderMapper.toOrderDto(orderRepository.save(order));
     }
 
+    @Transactional
+    public OrderDto createPendingOrder(CreateOrderRequest request, PendingOrderData data) {
+        Order order = OrderMapper.toOrder(request, data.products());
+        order.setStatus(OrderStatus.PENDING_CONFIRMATION);
+        order.setStatusDetails(data.reason() + " Заказ требует ручной проверки.");
+        order.setTotalPrice(calculateTotalPrice(order.getItems()));
+        return OrderMapper.toOrderDto(orderRepository.save(order));
+    }
+
     public OrderDto getOrder(Long id) {
         return orderRepository.findById(id)
                 .map(OrderMapper::toOrderDto)
