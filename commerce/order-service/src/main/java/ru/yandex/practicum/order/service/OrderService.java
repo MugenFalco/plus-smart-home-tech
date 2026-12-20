@@ -7,12 +7,15 @@ import ru.yandex.practicum.order.dto.CreateOrderRequest;
 import ru.yandex.practicum.order.dto.OrderDto;
 import ru.yandex.practicum.order.entity.Order;
 import ru.yandex.practicum.order.entity.OrderItem;
+import ru.yandex.practicum.order.entity.OrderStatus;
 import ru.yandex.practicum.order.exception.NotFoundException;
+import ru.yandex.practicum.order.feign.dto.ProductDto;
 import ru.yandex.practicum.order.mapper.OrderMapper;
 import ru.yandex.practicum.order.repository.OrderRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -22,8 +25,9 @@ public class OrderService {
     private final OrderRepository orderRepository;
 
     @Transactional
-    public OrderDto createOrder(CreateOrderRequest request) {
-        Order order = OrderMapper.toOrder(request);
+    public OrderDto createConfirmedOrder(CreateOrderRequest request, Map<Long, ProductDto> products) {
+        Order order = OrderMapper.toOrder(request, products);
+        order.setStatus(OrderStatus.CONFIRMED);
         order.setTotalPrice(calculateTotalPrice(order.getItems()));
         return OrderMapper.toOrderDto(orderRepository.save(order));
     }
