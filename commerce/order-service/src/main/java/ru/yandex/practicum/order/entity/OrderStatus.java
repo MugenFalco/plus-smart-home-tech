@@ -1,5 +1,6 @@
 package ru.yandex.practicum.order.entity;
 
 public enum OrderStatus {
-    CONFIRMED
+    CONFIRMED,
+    PENDING_CONFIRMATION
 }
