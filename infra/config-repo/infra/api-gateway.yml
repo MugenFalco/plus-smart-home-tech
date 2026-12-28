@@ -93,18 +93,70 @@ spring:
           uri: lb://product-service
           predicates:
             - Path=/api/products/**
+          filters:
+            - name: Retry
+              args:
+                retries: 2
+                methods:
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                series:
+                statuses:
+                exceptions:
+                  - java.net.ConnectException
 
         - id: product-service-categories
           uri: lb://product-service
           predicates:
             - Path=/api/categories/**
+          filters:
+            - name: Retry
+              args:
+                retries: 2
+                methods:
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                series:
+                statuses:
+                exceptions:
+                  - java.net.ConnectException
 
         - id: inventory-service
           uri: lb://inventory-service
           predicates:
             - Path=/api/inventory/**
+          filters:
+            - name: Retry
+              args:
+                retries: 2
+                methods:
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                series:
+                statuses:
+                exceptions:
+                  - java.net.ConnectException
 
         - id: order-service
           uri: lb://order-service
           predicates:
             - Path=/api/orders/**
+          filters:
+            - name: Retry
+              args:
+                retries: 2
+                methods:
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                series:
+                statuses:
+                exceptions:
+                  - java.net.ConnectException
