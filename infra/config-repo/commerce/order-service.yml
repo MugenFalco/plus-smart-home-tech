@@ -15,6 +15,11 @@ spring:
     init:
       mode: always
   cloud:
+    loadbalancer:
+      retry:
+        enabled: true
+        max-retries-on-same-service-instance: 0
+        max-retries-on-next-service-instance: 1
     openfeign:
       circuitbreaker:
         enabled: true
