@@ -83,6 +83,17 @@ class GatewaySecurityConfigTest {
     }
 
     @Test
+    void orderCreate_withPasswordStoredAsHash_passesSecurity() {
+        webTestClient.post()
+                .uri("/api/orders")
+                .header(HttpHeaders.AUTHORIZATION, basic("maria", "maria"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(ORDER_BODY)
+                .exchange()
+                .expectStatus().isOk();
+    }
+
+    @Test
     void ownOrders_withUserCredentials_passSecurity() {
         webTestClient.get()
                 .uri("/api/orders/by-email?email=ivan@example.com")
