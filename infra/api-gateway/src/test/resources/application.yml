@@ -46,3 +46,8 @@ app:
         roles:
           - USER
           - ADMIN
+      # пароль maria, заранее захешированный BCrypt
+      - username: maria
+        password: '$2a$10$saJbzA/e9dZILSoqI0impeSvMfLOdLwgUqm0zxnuV8dsePGJT4vWu'
+        roles:
+          - USER

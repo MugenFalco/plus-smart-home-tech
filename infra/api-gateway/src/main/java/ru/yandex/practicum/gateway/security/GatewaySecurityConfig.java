@@ -20,6 +20,7 @@ import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 @Configuration
 @EnableWebFluxSecurity
@@ -28,6 +29,7 @@ public class GatewaySecurityConfig {
 
     private static final String ROLE_USER = "USER";
     private static final String ROLE_ADMIN = "ADMIN";
+    private static final Pattern BCRYPT_HASH = Pattern.compile("\\$2[aby]?\\$\\d{2}\\$[./0-9A-Za-z]{53}");
 
     private static final String[] API_DOCS_PATHS = {
             "/swagger-ui.html",
@@ -78,7 +80,7 @@ public class GatewaySecurityConfig {
                                                             PasswordEncoder passwordEncoder) {
         List<UserDetails> users = properties.users().stream()
                 .map(user -> User.withUsername(user.username())
-                        .password(passwordEncoder.encode(user.password()))
+                        .password(encodeIfRaw(user.password(), passwordEncoder))
                         .roles(user.roles().toArray(String[]::new))
                         .build())
                 .toList();
@@ -90,5 +92,9 @@ public class GatewaySecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         globalCorsProperties.getCorsConfigurations().forEach(source::registerCorsConfiguration);
         return source;
+    }
+
+    private String encodeIfRaw(String password, PasswordEncoder passwordEncoder) {
+        return BCRYPT_HASH.matcher(password).matches() ? password : passwordEncoder.encode(password);
     }
 }
