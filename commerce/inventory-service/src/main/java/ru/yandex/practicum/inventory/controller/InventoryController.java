@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import ru.yandex.practicum.inventory.dto.InventoryDto;
+import ru.yandex.practicum.inventory.dto.ReleaseRequest;
 import ru.yandex.practicum.inventory.dto.ReserveRequest;
 import ru.yandex.practicum.inventory.dto.ReserveResponse;
 import ru.yandex.practicum.inventory.dto.UpdateInventoryRequest;
@@ -50,5 +51,10 @@ public class InventoryController {
     @PostMapping("/reserve")
     public ReserveResponse reserve(@RequestBody @Valid ReserveRequest request) {
         return inventoryService.reserve(request);
+    }
+
+    @PostMapping("/release")
+    public ReserveResponse release(@RequestBody @Valid ReleaseRequest request) {
+        return inventoryService.release(request);
     }
 }

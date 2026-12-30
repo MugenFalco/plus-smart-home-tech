@@ -1,0 +1,53 @@
+# Тестовая конфигурация: без Config Server и Eureka,
+# разрешённые запросы уходят в тестовый обработчик /test-backend.
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    config:
+      enabled: false
+    discovery:
+      enabled: false
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowed-origins:
+              - http://localhost:8443
+            allowed-methods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowed-headers:
+              - '*'
+            allow-credentials: true
+      routes:
+        - id: test-backend
+          uri: forward:/test-backend
+          predicates:
+            - Path=/api/**
+
+eureka:
+  client:
+    enabled: false
+
+app:
+  security:
+    users:
+      - username: ivan
+        password: ivan
+        roles:
+          - USER
+      - username: anna
+        password: anna
+        roles:
+          - USER
+          - ADMIN
+      # пароль maria, заранее захешированный BCrypt
+      - username: maria
+        password: '$2a$10$saJbzA/e9dZILSoqI0impeSvMfLOdLwgUqm0zxnuV8dsePGJT4vWu'
+        roles:
+          - USER

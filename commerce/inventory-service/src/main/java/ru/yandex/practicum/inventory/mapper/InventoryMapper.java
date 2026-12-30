@@ -36,6 +36,14 @@ public final class InventoryMapper {
         );
     }
 
+    public static ReserveResponse toReleaseResponse(InventoryItem item) {
+        return new ReserveResponse(
+                true,
+                availableQuantity(item),
+                "Резерв товара с id=" + item.getProductId() + " успешно снят"
+        );
+    }
+
     private static int availableQuantity(InventoryItem item) {
         return item.getQuantity() - item.getReservedQuantity();
     }

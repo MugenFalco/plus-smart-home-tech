@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.yandex.practicum.inventory.dto.InventoryDto;
+import ru.yandex.practicum.inventory.dto.ReleaseRequest;
 import ru.yandex.practicum.inventory.dto.ReserveRequest;
 import ru.yandex.practicum.inventory.dto.ReserveResponse;
 import ru.yandex.practicum.inventory.dto.UpdateInventoryRequest;
@@ -64,6 +65,17 @@ public class InventoryService {
         }
         item.setReservedQuantity(item.getReservedQuantity() + request.quantity());
         return InventoryMapper.toReserveResponse(inventoryRepository.saveAndFlush(item));
+    }
+
+    @Transactional
+    public ReserveResponse release(ReleaseRequest request) {
+        InventoryItem item = findByProductId(request.productId());
+        if (request.quantity() > item.getReservedQuantity()) {
+            throw new IllegalArgumentException("Нельзя снять резерв товара с id=" + request.productId()
+                    + ": запрошено " + request.quantity() + ", зарезервировано " + item.getReservedQuantity());
+        }
+        item.setReservedQuantity(item.getReservedQuantity() - request.quantity());
+        return InventoryMapper.toReleaseResponse(inventoryRepository.saveAndFlush(item));
     }
 
     private InventoryItem findByProductId(Long productId) {
